@@ -94,6 +94,10 @@
 
 ---
 
+### 3. Скачать установочник
+
+**[Скачать последнюю версию (`FamilyArchiveSetup.exe`) в разделе Releases](https://github.com/norgonik/family-archive/releases/download/family-tree/FamilyArchiveSetup.exe)**
+
 
 ## Лицензия и сторонние компоненты
 
