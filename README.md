@@ -85,13 +85,6 @@
 
 ---
 
-## Перед публикацией на GitHub
-
-1. В файле [`LICENSE`](LICENSE) замените `<Ваше имя / GitHub Username>` на своё имя или никнейм (сохранив строку `Based on family-tree-template, Copyright (c) 2026 @norgonik`).
-2. Убедитесь, что `.gitignore` на месте — личные `config.php`, `uploads/`, базы `.db` и крупные бинарники не попадут в публичный репозиторий.
-3. Готовый установщик `FamilyArchiveSetup.exe` для Windows прикрепляйте в раздел **GitHub Releases** (рядом с `LICENSE` и `THIRD_PARTY_NOTICES.txt`).
-
----
 
 ## Лицензия и сторонние компоненты
 
