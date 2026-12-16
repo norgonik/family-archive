@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Broadsheet archive badge background -->
+  <rect x="3" y="3" width="58" height="58" rx="13" fill="#f7f3eb" stroke="#1a1817" stroke-width="4"/>
+
+  <!-- Orthogonal genealogy connectors (male #0d7680, female #990f3d) -->
+  <path d="M32 23 V33 M19 33 H45" fill="none" stroke="#1a1817" stroke-width="4" stroke-linecap="round"/>
+  <path d="M19 33 V43" fill="none" stroke="#0d7680" stroke-width="4" stroke-linecap="round"/>
+  <path d="M45 33 V43" fill="none" stroke="#990f3d" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Top ancestor node -->
+  <circle cx="32" cy="18" r="7" fill="#1a1817"/>
+  <circle cx="32" cy="18" r="2.6" fill="#f7f3eb"/>
+
+  <!-- Bottom descendant nodes -->
+  <circle cx="19" cy="46" r="7" fill="#0d7680"/>
+  <circle cx="45" cy="46" r="7" fill="#990f3d"/>
+</svg>

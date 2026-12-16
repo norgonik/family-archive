@@ -1,0 +1,34 @@
+# Секреты и локальные конфигурации веб-версии
+web/config.php
+
+# Пользовательские фотографии, документы и аудиозаписи
+web/uploads/*
+!web/uploads/.htaccess
+uploads/*
+!uploads/.htaccess
+desktop/uploads/
+
+# Локальные базы данных SQLite, бэкапы, портативные маркеры и кэш карты (ПК-версия)
+*.db
+*.sqlite
+*.sqlite3
+backups/
+map_tiles/
+desktop/data/
+portable.txt
+profiles.json
+desktop_security.json
+
+# Сторонние бинарные сборки (прикрепляются к GitHub Releases, а не в Git)
+desktop/whisper/
+*.bin
+*.exe
+*.dll
+*.zip
+
+# Служебные файлы ОС и редакторов
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

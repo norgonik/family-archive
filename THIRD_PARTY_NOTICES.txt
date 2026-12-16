@@ -1,0 +1,123 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+==========================================
+
+This project ("Семейный архив" / Family Archive) is distributed under the MIT License
+(see the LICENSE file). It incorporates or interacts with the following third-party
+open-source software, datasets, and services.
+
+--------------------------------------------------------------------------------
+1. Original Base Template ("family-tree-template")
+--------------------------------------------------------------------------------
+License: MIT License
+Copyright (c) 2026 @norgonik
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+2. OpenStreetMap & Nominatim (Online Map Tiles & Geocoding)
+--------------------------------------------------------------------------------
+Source: https://www.openstreetmap.org/ | https://nominatim.openstreetmap.org/
+Data License: Open Database License (ODbL) v1.0
+Copyright: © OpenStreetMap contributors (https://www.openstreetmap.org/copyright)
+
+Usage conditions:
+- Visible attribution "© OpenStreetMap contributors" with a link to
+  https://www.openstreetmap.org/copyright is required wherever OSM map data
+  or geocoding results are displayed.
+- Usage of public tile.openstreetmap.org and nominatim.openstreetmap.org servers
+  must comply with the OpenStreetMap Foundation Tile Usage Policy and Nominatim
+  Usage Policy (no bulk scraping, max 1 request/sec for Nominatim, valid
+  User-Agent / HTTP Referer).
+
+--------------------------------------------------------------------------------
+3. Natural Earth (Offline Vector World Map in world-vector-data.js)
+--------------------------------------------------------------------------------
+Source: https://www.naturalearthdata.com/
+License: Public Domain (https://www.naturalearthdata.com/about/terms-of-use/)
+Note: "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com."
+
+--------------------------------------------------------------------------------
+4. Google Fonts (Web Version Only: Bitter, Source Sans 3, Source Serif 4)
+--------------------------------------------------------------------------------
+Source: https://fonts.google.com/
+License: SIL Open Font License (OFL) 1.1
+Note: Loaded via fonts.googleapis.com in the web version; omitted in the offline
+Windows desktop version.
+
+================================================================================
+ADDITIONAL COMPONENTS FOR THE WINDOWS DESKTOP EDITION
+(Applicable when bundling or distributing the Windows executable / installer)
+================================================================================
+
+--------------------------------------------------------------------------------
+5. PHP Desktop (Desktop Wrapper)
+--------------------------------------------------------------------------------
+Source: https://github.com/cztomczak/phpdesktop
+License: BSD 3-Clause License
+Copyright (c) 2012-2019 Czarek Tomczak. All rights reserved.
+
+This product uses the PHP Desktop framework.
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+--------------------------------------------------------------------------------
+6. Chromium Embedded Framework (CEF) & Chromium
+--------------------------------------------------------------------------------
+Source: https://github.com/chromiumembedded/cef
+License: BSD 3-Clause License
+Copyright (c) 2008-2020 Marshall A. Greenblatt. Portions Copyright (c) 2006-2009
+Google Inc. All rights reserved.
+
+--------------------------------------------------------------------------------
+7. PHP (Runtime bundled with PHP Desktop)
+--------------------------------------------------------------------------------
+Source: https://www.php.net/
+License: The PHP License, version 3.01 (and/or Modified BSD License / BSD-3-Clause
+for newer PHP releases)
+Copyright (c) 1999 - 2026 The PHP Group. All rights reserved.
+
+Acknowledgment (PHP License v3.01, clause 6):
+"This product includes PHP software, freely available from
+<http://www.php.net/software/>"
+
+--------------------------------------------------------------------------------
+8. whisper.cpp & OpenAI Whisper Models (Optional Offline Speech-to-Text)
+--------------------------------------------------------------------------------
+Source: https://github.com/ggml-org/whisper.cpp
+Model weights: https://huggingface.co/ggerganov/whisper.cpp
+License: MIT License
+Copyright (c) 2023-2026 The ggml authors (whisper.cpp)
+Copyright (c) 2022 OpenAI (Whisper model architecture and weights)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
