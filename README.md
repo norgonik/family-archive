@@ -39,6 +39,15 @@
   - *(только в настольной версии для Windows)* опциональная офлайн-расшифровка аудио в текст на базе **`whisper.cpp`** (модель `small`).
 - **Импорт/экспорт GEDCOM 5.5.1 (`.ged`):** поддержка UTF-8 и Windows-1251, режимы слияния и полной замены.
 - **Взаимозаменяемый `.zip`-бэкап (формат v4):** полный экспорт/импорт всех таблиц базы данных, фотографий карточек, галереи и аудиозаписей между ПК и веб-сайтом.
+- 
+---
+<img width="1917" height="1031" alt="Screenshot_30" src="https://github.com/user-attachments/assets/8739c5f2-fd5d-492c-bb1c-b6f7fc569caa" />
+<img width="1915" height="1028" alt="Screenshot_31" src="https://github.com/user-attachments/assets/bbbd9fa0-334a-4444-b61a-412c5ae4a578" />
+<img width="1910" height="1028" alt="Screenshot_32" src="https://github.com/user-attachments/assets/a5de01c4-599d-4df7-9481-04f894d230e9" />
+<img width="1919" height="1032" alt="Screenshot_37" src="https://github.com/user-attachments/assets/87c0486b-90d6-4a00-b552-3550bf391f3e" />
+
+
+
 
 ---
 
