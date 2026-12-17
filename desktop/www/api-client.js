@@ -826,6 +826,16 @@ const FamilyArchiveAPI = {
   async getWhisperStatus() {
     return this.request("whisper_status");
   },
+  async getWifiSyncStatus() {
+    return this.request("wifi_sync_status");
+  },
+  async toggleWifiSync(enabled) {
+    return this.request("wifi_sync_toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled: !!enabled }),
+    });
+  },
   async transcribeAudioWav(wavBlob, lang = "ru") {
     const fd = new FormData();
     fd.append("audio_wav", wavBlob, "audio_16k.wav");

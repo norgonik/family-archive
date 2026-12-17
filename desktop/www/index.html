@@ -10,6 +10,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <script src="api-client.js?v=31"></script>
   <script src="world-vector-data.js"></script>
+  <script src="qr-gen.js"></script>
   <style>
     :root {
       color-scheme: light;
@@ -2681,6 +2682,48 @@
           Программа автоматически сохраняет до 10 последних копий базы при запуске, перед импортом GEDCOM, восстановлением или очисткой.
         </p>
         <div id="db-backups-list" style="font-size: 0.88rem;"></div>
+      </div>
+
+      <div class="paper-box" style="margin-top: var(--space-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-sm);">
+          <div>
+            <div class="section-label">Локальная сеть</div>
+            <h3 style="font-family: var(--font-headline); margin: 4px 0 0;">📡 Синхронизация с телефоном по Wi-Fi</h3>
+          </div>
+          <button type="button" id="wifi-sync-toggle-btn" class="btn btn-sm btn-primary" onclick="toggleDesktopWifiSync()">Включить Wi-Fi обмен</button>
+        </div>
+        <p style="margin: 0 0 var(--space-sm); font-size: 0.88rem; color: var(--on-surface-variant);">
+          Прямая передача архива и фотографий между компьютером и телефоном в одной домашней Wi-Fi сети, без интернета и облачных дисков.
+        </p>
+        <div id="wifi-sync-active-box" hidden style="padding: var(--space-md); border: 1px solid var(--outline); background: var(--background); display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center;">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; background: #ffffff; border: 1px solid var(--outline);">
+              <canvas id="wifi-sync-qr-canvas" width="180" height="180" style="display: block; width: 170px; height: 170px; image-rendering: pixelated;"></canvas>
+              <span style="font-size: 0.74rem; color: #4d4845; text-align: center;">QR для телефона</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: center; flex: 1; min-width: 220px;">
+            <div>
+              <div class="section-label">Адрес ПК (или сканируйте QR)</div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
+                <code id="wifi-sync-url-text" style="font-size: 1.05rem; font-weight: 700;">—</code>
+                <button type="button" class="btn btn-sm" onclick="copyWifiSyncField('url')">Копировать</button>
+              </div>
+            </div>
+            <div>
+              <div class="section-label">Одноразовый код (15 мин)</div>
+              <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
+                <code id="wifi-sync-code-text" style="font-size: 1.18rem; font-weight: 700; letter-spacing: 0.14em; color: var(--primary);">—</code>
+                <button type="button" class="btn btn-sm" onclick="copyWifiSyncField('code')">Копировать</button>
+              </div>
+            </div>
+          </div>
+          </div>
+          <div id="wifi-sync-alt-urls" style="font-size: 0.82rem; color: var(--on-surface-variant);"></div>
+          <div style="font-size: 0.82rem; color: var(--on-surface-variant);">
+            Если телефон не подключается, разрешите доступ программе в Брандмауэре Windows для частной сети.
+          </div>
+        </div>
+        <div id="wifi-sync-status-msg" style="margin-top: var(--space-xs); font-size: 0.86rem; color: var(--on-surface-variant);"></div>
       </div>
     </section>
 
@@ -5486,6 +5529,102 @@
       const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
       setBackupStatus(`Выбран архив: ${file.name} (${sizeMb} МБ). Нажмите «Восстановить проект из .zip».`);
       if (btn) btn.disabled = false;
+    }
+
+    const WIFI_SYNC_STATE = { enabled: false, code: '', primaryUrl: '', timer: null, lastSyncAt: 0 };
+
+    function renderDesktopWifiSyncUI(st) {
+      const btn = document.getElementById('wifi-sync-toggle-btn');
+      const box = document.getElementById('wifi-sync-active-box');
+      const urlEl = document.getElementById('wifi-sync-url-text');
+      const codeEl = document.getElementById('wifi-sync-code-text');
+      const altEl = document.getElementById('wifi-sync-alt-urls');
+      const msgEl = document.getElementById('wifi-sync-status-msg');
+      WIFI_SYNC_STATE.enabled = Boolean(st && st.enabled);
+      WIFI_SYNC_STATE.code = (st && st.code) ? st.code : '';
+      WIFI_SYNC_STATE.primaryUrl = (st && st.primary_url) ? st.primary_url : '';
+
+      if (btn) {
+        btn.textContent = WIFI_SYNC_STATE.enabled ? 'Выключить Wi-Fi обмен' : 'Включить Wi-Fi обмен';
+        btn.className = WIFI_SYNC_STATE.enabled ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-primary';
+      }
+      if (box) box.hidden = !WIFI_SYNC_STATE.enabled;
+      if (urlEl) urlEl.textContent = WIFI_SYNC_STATE.primaryUrl || `http://<IP-ПК>:${(st && st.port) || ''}`;
+      if (codeEl) codeEl.textContent = WIFI_SYNC_STATE.code || '—';
+      const qrCanvas = document.getElementById('wifi-sync-qr-canvas');
+      if (qrCanvas && WIFI_SYNC_STATE.enabled && WIFI_SYNC_STATE.primaryUrl && WIFI_SYNC_STATE.code && window.FamilyArchiveQR) {
+        const qrPayload = JSON.stringify({ u: WIFI_SYNC_STATE.primaryUrl, c: WIFI_SYNC_STATE.code });
+        if (qrCanvas.dataset.qrPayload !== qrPayload) {
+          window.FamilyArchiveQR.renderToCanvas(qrCanvas, qrPayload, { size: 180, quiet: 3 });
+          qrCanvas.dataset.qrPayload = qrPayload;
+        }
+      } else if (qrCanvas) {
+        qrCanvas.dataset.qrPayload = '';
+      }
+      if (altEl) {
+        const alts = (st && Array.isArray(st.urls)) ? st.urls.slice(1) : [];
+        altEl.textContent = alts.length ? ('Другие адреса этого ПК: ' + alts.join(', ')) : '';
+      }
+      if (msgEl && WIFI_SYNC_STATE.enabled) {
+        const mins = Math.max(1, Math.ceil(((st && st.expires_in_sec) || 0) / 60));
+        msgEl.textContent = `Режим обмена активен (осталось ~${mins} мин). Откройте вкладку «Бэкап и GEDCOM» на телефоне.`;
+      } else if (msgEl) {
+        msgEl.textContent = '';
+      }
+
+      if (WIFI_SYNC_STATE.enabled && !WIFI_SYNC_STATE.timer) {
+        WIFI_SYNC_STATE.timer = setInterval(pollDesktopWifiSyncStatus, 4500);
+      } else if (!WIFI_SYNC_STATE.enabled && WIFI_SYNC_STATE.timer) {
+        clearInterval(WIFI_SYNC_STATE.timer);
+        WIFI_SYNC_STATE.timer = null;
+      }
+    }
+
+    async function pollDesktopWifiSyncStatus() {
+      if (!window.FamilyArchiveAPI || typeof window.FamilyArchiveAPI.getWifiSyncStatus !== 'function') return;
+      try {
+        const st = await window.FamilyArchiveAPI.getWifiSyncStatus();
+        const prevSync = WIFI_SYNC_STATE.lastSyncAt;
+        const nextSync = Number(st.last_sync_at || 0);
+        if (nextSync > 0 && prevSync > 0 && nextSync !== prevSync && st.last_sync_direction === 'from_mobile') {
+          WIFI_SYNC_STATE.lastSyncAt = nextSync;
+          await loadSiteSettings();
+          await loadArchiveData();
+          updateRoleUI();
+          fitTreeToScreen();
+          renderTreeSvg();
+          renderDetailDrawer();
+          renderCardsGrid();
+          renderFamiliesTable();
+          if (typeof renderGalleryGrid === 'function') renderGalleryGrid();
+          if (typeof loadNotebookNotes === 'function') await loadNotebookNotes();
+          if (typeof refreshDbBackupsList === 'function') await refreshDbBackupsList();
+          showNotice('Получена обновлённая база с телефона по Wi-Fi!', 'success');
+        } else if (nextSync > 0) {
+          WIFI_SYNC_STATE.lastSyncAt = nextSync;
+        }
+        renderDesktopWifiSyncUI(st);
+      } catch (_e) {}
+    }
+
+    async function toggleDesktopWifiSync() {
+      if (!window.FamilyArchiveAPI || typeof window.FamilyArchiveAPI.toggleWifiSync !== 'function') return;
+      try {
+        const st = await window.FamilyArchiveAPI.toggleWifiSync(!WIFI_SYNC_STATE.enabled);
+        WIFI_SYNC_STATE.lastSyncAt = Number(st.last_sync_at || 0);
+        renderDesktopWifiSyncUI(st);
+      } catch (e) {
+        showNotice((e && e.message) ? e.message : 'Не удалось переключить Wi-Fi обмен', 'error');
+      }
+    }
+
+    async function copyWifiSyncField(kind) {
+      const val = kind === 'code' ? WIFI_SYNC_STATE.code : WIFI_SYNC_STATE.primaryUrl;
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        showNotice(kind === 'code' ? 'Код скопирован' : 'Адрес ПК скопирован', 'success');
+      } catch (_e) {}
     }
 
     async function applyFullBackupRestore(fileOverride) {

@@ -8,6 +8,17 @@ declare(strict_types=1);
 @ini_set('display_errors', '0');
 
 $action = $_GET['action'] ?? '';
+$reqOrigin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+if ($reqOrigin !== '') {
+    header('Access-Control-Allow-Origin: ' . $reqOrigin);
+    header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, X-Wifi-Sync-Code');
+    header('Access-Control-Expose-Headers: Content-Disposition, Content-Length');
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
 if ($action !== 'media' && $action !== 'osm_tile') {
     header('Content-Type: application/json; charset=utf-8');
 }
@@ -696,6 +707,254 @@ class DesktopZipArchive
     }
 }
 
+
+function isLocalLoopbackRequest(): bool
+{
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    return in_array($ip, ['127.0.0.1', '::1', '::ffff:127.0.0.1', ''], true);
+}
+
+function wifiSyncStatePath(array $config): string
+{
+    $dataDir = (string)($config['desktop']['data_dir'] ?? dirname((string)($config['uploads']['dir'] ?? __DIR__)));
+    return rtrim($dataDir, '/\\') . DIRECTORY_SEPARATOR . 'wifi_sync_state.json';
+}
+
+function readWifiSyncState(array $config): array
+{
+    $path = wifiSyncStatePath($config);
+    $state = [
+        'enabled' => false,
+        'code' => '',
+        'expires_at' => 0,
+        'last_sync_at' => 0,
+        'last_sync_direction' => '',
+    ];
+    if (is_file($path)) {
+        $raw = @file_get_contents($path);
+        $dec = $raw ? json_decode($raw, true) : null;
+        if (is_array($dec)) {
+            $state = array_merge($state, $dec);
+        }
+    }
+    if (!empty($state['enabled']) && (int)$state['expires_at'] > 0 && time() > (int)$state['expires_at']) {
+        $state['enabled'] = false;
+        $state['code'] = '';
+        @file_put_contents($path, json_encode($state, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    }
+    return $state;
+}
+
+
+function findWifiSyncPhpExe(): string
+{
+    $candidates = [];
+    if (defined('PHP_BINARY') && PHP_BINARY) {
+        $binDir = dirname(PHP_BINARY);
+        $candidates[] = $binDir . DIRECTORY_SEPARATOR . 'php.exe';
+        $candidates[] = $binDir . DIRECTORY_SEPARATOR . 'php';
+    }
+    $appRoot = dirname(__DIR__);
+    $candidates[] = $appRoot . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php.exe';
+    $candidates[] = dirname($appRoot) . DIRECTORY_SEPARATOR . 'php' . DIRECTORY_SEPARATOR . 'php.exe';
+    foreach ($candidates as $cand) {
+        if ($cand && is_file($cand)) {
+            return $cand;
+        }
+    }
+    return '';
+}
+
+function isWifiSyncPortAlive(int $port): bool
+{
+    if ($port <= 0) {
+        return false;
+    }
+    $fp = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.35);
+    if ($fp) {
+        @fclose($fp);
+        return true;
+    }
+    return false;
+}
+
+function findFreeWifiSyncPort(): int
+{
+    for ($p = 8765; $p <= 8795; $p++) {
+        $sock = @stream_socket_server("tcp://0.0.0.0:$p", $errno, $errstr);
+        if ($sock) {
+            @fclose($sock);
+            return $p;
+        }
+    }
+    return 0;
+}
+
+function stopWifiSyncServer(array &$state): void
+{
+    $pid = (int)($state['sync_pid'] ?? 0);
+    if ($pid > 0 && stripos(PHP_OS, 'WIN') === 0) {
+        @exec('taskkill /F /PID ' . $pid . ' > NUL 2>&1');
+    } elseif ($pid > 0) {
+        @exec('kill -9 ' . $pid . ' > /dev/null 2>&1');
+    }
+    $state['sync_pid'] = 0;
+    $state['sync_port'] = 0;
+}
+
+function startWifiSyncServer(int $port): array
+{
+    $phpExe = findWifiSyncPhpExe();
+    if ($phpExe === '') {
+        return ['ok' => false, 'error' => 'Не найден файл php/php.exe для запуска Wi-Fi сервера.'];
+    }
+    $wwwDir = __DIR__;
+    $phpDir = dirname($phpExe);
+    $iniFile = $phpDir . DIRECTORY_SEPARATOR . 'php.ini';
+
+    $args = [];
+    if (is_file($iniFile)) {
+        $args[] = '-c';
+        $args[] = $iniFile;
+    }
+    $args[] = '-d';
+    $args[] = 'upload_max_filesize=64M';
+    $args[] = '-d';
+    $args[] = 'post_max_size=64M';
+    $args[] = '-d';
+    $args[] = 'memory_limit=256M';
+    $args[] = '-S';
+    $args[] = '0.0.0.0:' . $port;
+    $args[] = '-t';
+    $args[] = $wwwDir;
+
+    $pid = 0;
+    if (stripos(PHP_OS, 'WIN') === 0) {
+        $argStr = implode(' ', array_map(function ($a) {
+            return '"' . str_replace('"', '\"', $a) . '"';
+        }, $args));
+        $psArgList = implode(', ', array_map(function ($a) {
+            return "'" . str_replace("'", "''", $a) . "'";
+        }, $args));
+        $psCmd = 'powershell -NoProfile -WindowStyle Hidden -Command "$p = Start-Process -FilePath \'' . str_replace("'", "''", $phpExe) . '\' -ArgumentList ' . $psArgList . ' -WindowStyle Hidden -PassThru; Write-Output $p.Id"';
+        $out = @shell_exec($psCmd);
+        if (is_string($out) && preg_match('/(\d+)/', trim($out), $m)) {
+            $pid = (int)$m[1];
+        }
+        if ($pid <= 0) {
+            $cmd = 'start /B "" "' . $phpExe . '" ' . $argStr . ' > NUL 2>&1';
+            $h = @popen($cmd, 'r');
+            if (is_resource($h)) {
+                @pclose($h);
+            }
+        }
+    } else {
+        $argStr = implode(' ', array_map('escapeshellarg', $args));
+        $out = @shell_exec(escapeshellarg($phpExe) . ' ' . $argStr . ' > /dev/null 2>&1 & echo $!');
+        if (is_string($out) && preg_match('/(\d+)/', trim($out), $m)) {
+            $pid = (int)$m[1];
+        }
+    }
+
+    // Ждём до 1.5 сек, пока порт поднимется
+    $alive = false;
+    for ($i = 0; $i < 15; $i++) {
+        usleep(100000);
+        if (isWifiSyncPortAlive($port)) {
+            $alive = true;
+            break;
+        }
+    }
+    if (!$alive) {
+        return ['ok' => false, 'error' => 'Не удалось запустить локальный Wi-Fi сервер на порту ' . $port . '. Проверьте, не блокирует ли его антивирус или брандмауэр.'];
+    }
+    return ['ok' => true, 'pid' => $pid, 'port' => $port];
+}
+
+function writeWifiSyncState(array $config, array $state): void
+{
+    $path = wifiSyncStatePath($config);
+    $dir = dirname($path);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0775, true);
+    }
+    @file_put_contents($path, json_encode($state, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+}
+
+function getLocalLanIps(): array
+{
+    $ips = [];
+    if (function_exists('net_get_interfaces')) {
+        $ifaces = @net_get_interfaces();
+        if (is_array($ifaces)) {
+            foreach ($ifaces as $ifData) {
+                if (empty($ifData['up']) || empty($ifData['unicast']) || !is_array($ifData['unicast'])) {
+                    continue;
+                }
+                foreach ($ifData['unicast'] as $u) {
+                    if (!empty($u['address']) && filter_var($u['address'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                        $ips[] = $u['address'];
+                    }
+                }
+            }
+        }
+    }
+    $host = @gethostname();
+    if ($host) {
+        $list = @gethostbynamel($host);
+        if (is_array($list)) {
+            foreach ($list as $ip) {
+                $ips[] = $ip;
+            }
+        }
+    }
+    $valid = [];
+    foreach (array_unique($ips) as $ip) {
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            continue;
+        }
+        if (strpos($ip, '127.') === 0 || strpos($ip, '169.254.') === 0) {
+            continue;
+        }
+        $valid[] = $ip;
+    }
+    usort($valid, function ($a, $b) {
+        $score = function ($ip) {
+            if (strpos($ip, '192.' . '168.') === 0) return 0;
+            if (strpos($ip, '10.') === 0) return 1;
+            if (preg_match('/^172\.(1[6-9]|2\d|3[01])\./', $ip)) return 2;
+            return 3;
+        };
+        return $score($a) <=> $score($b);
+    });
+    return $valid;
+}
+
+function verifyWifiSyncRequest(array $config): array
+{
+    $state = readWifiSyncState($config);
+    if (empty($state['enabled']) || empty($state['code'])) {
+        respond(['error' => 'Wi-Fi синхронизация на компьютере выключена или истекло время сеанса. Включите её во вкладке «Бэкап и GEDCOM».'], 403);
+    }
+    $given = (string)($_SERVER['HTTP_X_WIFI_SYNC_CODE'] ?? ($_GET['code'] ?? ($_POST['code'] ?? '')));
+    $given = trim($given);
+    if ($given === '' || !hash_equals((string)$state['code'], $given)) {
+        respond(['error' => 'Неверный код Wi-Fi синхронизации. Проверьте 6-значный код на экране ПК.'], 403);
+    }
+    $state['expires_at'] = time() + 900;
+    writeWifiSyncState($config, $state);
+    return $state;
+}
+
+
+$wifiAllowedExternalActions = ['wifi_ping', 'wifi_export', 'wifi_upload_chunk', 'wifi_restore'];
+if (!isLocalLoopbackRequest()) {
+    if (!in_array($action, $wifiAllowedExternalActions, true)) {
+        respond(['error' => 'Внешний доступ разрешён только для Wi-Fi синхронизации.'], 403);
+    }
+    verifyWifiSyncRequest($config);
+}
+
 switch ($action) {
     // 0. Раздача локальных фотографий из %APPDATA%\FamilyArchive\uploads
     case 'media':
@@ -1170,6 +1429,7 @@ switch ($action) {
         }
 
     // 13. Полный экспорт проекта одним ZIP-архивом (взаимозаменяем с веб-версией) (ТОЛЬКО владелец)
+    case 'wifi_export':
     case 'export_backup':
         requireAdmin();
 
@@ -1282,6 +1542,14 @@ switch ($action) {
 
             $zip->close();
 
+            if ($action === 'wifi_export') {
+                $st = readWifiSyncState($config);
+                if (!empty($st['enabled'])) {
+                    $st['last_sync_at'] = time();
+                    $st['last_sync_direction'] = 'to_mobile';
+                    writeWifiSyncState($config, $st);
+                }
+            }
             $downloadName = 'family-archive-' . date('Y-m-d') . '.zip';
             while (ob_get_level() > 0) {
                 ob_end_clean();
@@ -1298,6 +1566,7 @@ switch ($action) {
         }
 
     // 14. Загрузка фрагмента (чанка) ZIP-архива для восстановления (ТОЛЬКО владелец)
+    case 'wifi_upload_chunk':
     case 'restore_upload_chunk':
         requireAdmin();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1306,10 +1575,25 @@ switch ($action) {
 
         $uploadId = (string)($_POST['upload_id'] ?? '');
         $chunkIndex = isset($_POST['chunk_index']) ? (int)$_POST['chunk_index'] : -1;
+        $chunkData = false;
+
+        if ($uploadId !== '' && !empty($_FILES['chunk']) && $_FILES['chunk']['error'] === UPLOAD_ERR_OK) {
+            $chunkData = file_get_contents($_FILES['chunk']['tmp_name']);
+        } else {
+            $b = getJsonBody();
+            if (!empty($b)) {
+                $uploadId = (string)($b['upload_id'] ?? '');
+                $chunkIndex = isset($b['chunk_index']) ? (int)$b['chunk_index'] : -1;
+                if (isset($b['chunk_b64']) && is_string($b['chunk_b64'])) {
+                    $chunkData = base64_decode($b['chunk_b64'], true);
+                }
+            }
+        }
+
         if (!preg_match('/^[a-zA-Z0-9_-]{8,64}$/', $uploadId) || $chunkIndex < 0) {
             respond(['error' => 'Некорректные параметры загрузки архива.'], 400);
         }
-        if (empty($_FILES['chunk']) || $_FILES['chunk']['error'] !== UPLOAD_ERR_OK) {
+        if ($chunkData === false) {
             respond(['error' => 'Фрагмент архива не получен или повреждён.'], 400);
         }
 
@@ -1321,10 +1605,6 @@ switch ($action) {
             }
         }
         $partPath = rtrim($tmpDir, '/\\') . '/family_restore_' . $uploadId . '.zip';
-        $chunkData = file_get_contents($_FILES['chunk']['tmp_name']);
-        if ($chunkData === false) {
-            respond(['error' => 'Не удалось прочитать загруженный фрагмент.'], 500);
-        }
 
         $flags = ($chunkIndex === 0) ? 0 : FILE_APPEND;
         if (file_put_contents($partPath, $chunkData, $flags) === false) {
@@ -1337,6 +1617,7 @@ switch ($action) {
         ]);
 
     // 15. Применение загруженного ZIP-архива резервной копии (ТОЛЬКО владелец)
+    case 'wifi_restore':
     case 'restore_backup':
         requireAdmin();
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -1596,6 +1877,14 @@ switch ($action) {
         $zip->close();
         @unlink($zipPath);
 
+        if ($action === 'wifi_restore') {
+            $st = readWifiSyncState($config);
+            if (!empty($st['enabled'])) {
+                $st['last_sync_at'] = time();
+                $st['last_sync_direction'] = 'from_mobile';
+                writeWifiSyncState($config, $st);
+            }
+        }
         respond([
             'status'             => 'restored',
             'persons_count'      => count($personsIn),
@@ -2537,6 +2826,94 @@ switch ($action) {
             'status' => 'ok',
             'text'   => $recognized,
             'model'  => $ws['model_name'],
+        ]);
+
+    // 26. Синхронизация по локальному Wi-Fi (ПК <-> Телефон)
+    case 'wifi_sync_status':
+        $state = readWifiSyncState($config);
+        $syncPort = (int)($state['sync_port'] ?? 0);
+        if (!empty($state['enabled']) && ($syncPort <= 0 || !isWifiSyncPortAlive($syncPort))) {
+            $state['enabled'] = false;
+            $state['code'] = '';
+            $state['sync_pid'] = 0;
+            $state['sync_port'] = 0;
+            writeWifiSyncState($config, $state);
+            $syncPort = 0;
+        }
+        $port = $syncPort > 0 ? $syncPort : 8765;
+        $ips = getLocalLanIps();
+        $urls = array_map(function ($ip) use ($port) {
+            return 'http' . '://' . $ip . ':' . $port;
+        }, $ips);
+        respond([
+            'enabled' => !empty($state['enabled']),
+            'code' => !empty($state['enabled']) ? (string)$state['code'] : '',
+            'port' => $port,
+            'urls' => $urls,
+            'primary_url' => $urls[0] ?? '',
+            'expires_in_sec' => !empty($state['enabled']) ? max(0, (int)$state['expires_at'] - time()) : 0,
+            'last_sync_at' => (int)($state['last_sync_at'] ?? 0),
+            'last_sync_direction' => (string)($state['last_sync_direction'] ?? ''),
+        ]);
+
+    case 'wifi_sync_toggle':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            respond(['error' => 'Метод не поддерживается.'], 405);
+        }
+        $b = getJsonBody();
+        $enable = !empty($b['enabled']);
+        $state = readWifiSyncState($config);
+        if ($enable) {
+            stopWifiSyncServer($state);
+            $syncPort = findFreeWifiSyncPort();
+            if ($syncPort <= 0) {
+                respond(['error' => 'Не найден свободный порт (8765–8795) для Wi-Fi обмена.'], 500);
+            }
+            $srv = startWifiSyncServer($syncPort);
+            if (empty($srv['ok'])) {
+                respond(['error' => (string)($srv['error'] ?? 'Ошибка запуска Wi-Fi сервера.')], 500);
+            }
+            try {
+                $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            } catch (Throwable $e) {
+                $code = str_pad((string)mt_rand(0, 999999), 6, '0', STR_PAD_LEFT);
+            }
+            $state['enabled'] = true;
+            $state['code'] = $code;
+            $state['expires_at'] = time() + 900;
+            $state['sync_port'] = $syncPort;
+            $state['sync_pid'] = (int)($srv['pid'] ?? 0);
+        } else {
+            stopWifiSyncServer($state);
+            $state['enabled'] = false;
+            $state['code'] = '';
+            $state['expires_at'] = 0;
+        }
+        writeWifiSyncState($config, $state);
+        $port = !empty($state['sync_port']) ? (int)$state['sync_port'] : 8765;
+        $ips = getLocalLanIps();
+        $urls = array_map(function ($ip) use ($port) {
+            return 'http' . '://' . $ip . ':' . $port;
+        }, $ips);
+        respond([
+            'enabled' => !empty($state['enabled']),
+            'code' => !empty($state['enabled']) ? (string)$state['code'] : '',
+            'port' => $port,
+            'urls' => $urls,
+            'primary_url' => $urls[0] ?? '',
+            'expires_in_sec' => !empty($state['enabled']) ? max(0, (int)$state['expires_at'] - time()) : 0,
+            'last_sync_at' => (int)($state['last_sync_at'] ?? 0),
+            'last_sync_direction' => (string)($state['last_sync_direction'] ?? ''),
+        ]);
+
+    case 'wifi_ping':
+        $pCount = (int)$pdo->query('SELECT COUNT(*) FROM persons')->fetchColumn();
+        $fCount = (int)$pdo->query('SELECT COUNT(*) FROM families')->fetchColumn();
+        respond([
+            'ok' => true,
+            'app' => 'family-archive-desktop',
+            'persons_count' => $pCount,
+            'families_count' => $fCount,
         ]);
 
     default:
