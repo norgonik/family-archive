@@ -5,9 +5,9 @@
 ; - папки php\, www\ (и при желании whisper\ с моделью ggml-small.bin)
 
 #define MyAppName "Семейный архив"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.3.0"
 #define MyAppExeName "FamilyArchive.exe"
-#define MyAppPublisher "norgonik"
+#define MyAppPublisher "@norgonik"
 #define MyAppURL "https://github.com/norgonik/family-archive"
 #define MyAppSupportURL "https://github.com/norgonik/family-archive/issues"
 #define BuildSourceDir "C:\FamilyArchiveBuild"
@@ -16,6 +16,8 @@
 AppId={{8F4B7E2C-9A3D-4C11-B5E2-FA110ARCHIVE}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion={#MyAppVersion}.0
+VersionInfoProductVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppSupportURL}
