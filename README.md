@@ -238,3 +238,12 @@ Details on third-party components and data sources (OpenStreetMap / Nominatim OD
 
 Проект распространяется под лицензией **[MIT](LICENSE)**.  
 Сведения об используемых сторонних компонентах и данных (OpenStreetMap / Nominatim ODbL 1.0, Natural Earth, PHP Desktop, CEF/Chromium, PHP, whisper.cpp) приведены в файле **[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)**.
+
+
+---
+
+<img width="1913" height="1026" alt="Screenshot_33" src="https://github.com/user-attachments/assets/17f62b12-b574-49b7-94dc-e70c3c3d5ecf" />
+<img width="1910" height="1028" alt="Screenshot_32" src="https://github.com/user-attachments/assets/67a20759-bc0b-4338-abbe-a76602fd3ab2" />
+<img width="1915" height="1028" alt="Screenshot_31" src="https://github.com/user-attachments/assets/d5e94efd-8c8a-4d39-bbf3-baf950bfe3e9" />
+<img width="1917" height="1031" alt="Screenshot_30" src="https://github.com/user-attachments/assets/fa8c0a61-c361-47b3-af24-641ea3533fc5" />
+<img width="1915" height="1030" alt="Screenshot_34" src="https://github.com/user-attachments/assets/e1263bd1-25c3-4a02-b607-3f6003f7256a" />
