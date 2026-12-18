@@ -207,6 +207,52 @@ Details on third-party components and data sources (OpenStreetMap / Nominatim OD
 Проект распространяется под лицензией **[MIT](LICENSE)**.  
 Сведения об используемых сторонних компонентах и данных (OpenStreetMap / Nominatim ODbL 1.0, Natural Earth, PHP Desktop, CEF/Chromium, PHP, whisper.cpp) приведены в файле **[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)**.
 
+----
+
+=== 1. FOR THE ABOUT BLOCK (top-right on the repository page) ===
+
+Description:
+Family Archive: interactive family tree, photo gallery with face tagging, migration map, timeline, and notebook with offline speech transcription (Windows + Web + Android)
+
+Topics:
+genealogy family-tree gedcom php sqlite windows-desktop android
+
+
+=== 2. FOR THE RELEASE PAGE (Releases section) ===
+
+## Family Archive — Offline Version for Windows + Web Template
+
+An offline application for managing a family tree, photo archive, migration map, and voice memories. Works completely locally without an internet connection (including offline speech-to-text transcription).
+
+### Key Features
+- **Interactive Family Tree (SVG):** automatic generational layout, "Selected Branch", "Ancestors Only", and "Descendants Only" modes, PNG/SVG export, and poster printing.
+- **Person Directory & Family Links:** detailed cards with separate first/middle/patronymic name fields, birth and residence places, and direct linking of parents and children.
+- **Gallery & Face Tagging:** "Photos" and "Documents" folders, built-in cropping, face tagging on group photos with a "Set as Avatar" button.
+- **Timeline & Relationship Calculator:** family event feed, 30-day anniversary calendar, relationship path finder between any two people, and database audit for errors/duplicates.
+- **World Map:** offline vector map, historical "Pre-1914" layer, detailed online OpenStreetMap, migration routes, and burial locations.
+- **Notebook with Voice Recorder & Transcription:** microphone recording or audio file upload (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.webm`) linked to a person, with built-in offline speech-to-text transcription (`whisper.cpp`, `small` model).
+- **Bilingual Interface (RU / EN):** instant switching of the UI and speech recognition language in the app header.
+- **Portable Mode for USB Flash Drives:** when selected during installation, the database and `uploads/` folder are stored next to the app so you can carry your archive and run it on any Windows PC without reinstalling.
+- **PC ↔ Web ↔ Android Sync:** unified `.zip` backup format ("Save Project" / "Open Project") with the database, photos, audio notes, and coordinates, plus local Wi-Fi sync via QR code.
+
+---
+
+### Windows Installation
+1. Download **`FamilyArchiveSetup.exe`** from **Assets** below and run the installer.
+2. **If you see the blue Windows SmartScreen window ("Windows protected your PC"):** this is a standard warning for free apps without a paid digital certificate. Click **More info** → **Run anyway**.
+3. Choose the installation folder (on your PC drive or a USB flash drive; for a USB drive, check **Portable mode**).
+4. In standard PC installation, your data and photos are saved in `%APPDATA%\FamilyArchive\`; in portable mode, they are stored directly in the program folder.
+
+### Web Edition (PHP 8.0+ / MySQL)
+To deploy on your own hosting, use the files from the `web/` folder in the repository (detailed instructions in `web/README_INSTALL.md`). Data between the web edition and the Windows desktop app is fully compatible via `.zip` backups.
+
+### Changelog (v1.0.3 — 2026-12-17)
+- **Local Wi-Fi & QR-code sync with phone:** added Wi-Fi sync mode in the "Backup & GEDCOM" tab with QR code and one-time 6-digit code generation for direct transfer of the database and photos within your home network.
+- **Fixes:** fixed display of the "Settings" tab in the desktop edition and added proper file version metadata to `FamilyArchiveSetup.exe`.
+
+### Licenses
+The project is distributed under the **MIT License** (`LICENSE` file). Licensing and attribution details for third-party components (`PHP Desktop`, `Chromium/CEF`, `PHP`, `whisper.cpp`, `OpenStreetMap`, `Natural Earth`) are provided in `THIRD_PARTY_NOTICES.txt`.
+
 
 # История изменений
 
