@@ -1,3 +1,106 @@
+# Family Archive — Family Tree (Web + Windows Desktop)
+
+An interactive family archive for managing a family tree, photo gallery, archival documents, timeline, migration map, and voice memories.
+
+The project is available in **two fully compatible editions**:
+1. **`web/`** — a private website for standard shared hosting (**PHP 8.0+ / MySQL**).
+2. **`desktop/`** — a standalone offline desktop application for Windows (**PHP Desktop + SQLite**) that works without an internet connection.
+
+Both editions use a **unified, interchangeable backup format (`.zip`)**, allowing you to freely transfer and synchronize data, photos, audio recordings, and place coordinates between your PC and website.
+
+---
+
+## Key Features
+
+- **Interactive Family Tree (SVG):**
+  - automatic generational layout, panning, zooming (mouse wheel and touch gestures), search, and filters;
+  - view modes: **Full Tree**, **Selected Branch**, **Ancestors Only**, **Descendants Only**;
+  - customizable color and thickness for male/female lines, circular portraits on person cards;
+  - export the tree to **PNG**, **SVG**, and print a large poster or an individual person card.
+- **Person Directory & Family Links:**
+  - separate fields for **First Name**, **Patronymic / Middle Name**, **Last Name**, **Married Name**, **Birthplace**, **Residence**, and **Place of Death / Burial**;
+  - convenient selection of father, mother (including single parents), and linking children directly from a person's card.
+- **Gallery (Photos & Documents):**
+  - "Photos" and "Documents" folders, tags, year taken, and search;
+  - built-in image cropping, rotation, and compression before upload;
+  - rectangular face/region tagging on group photos with a **"Set as Avatar"** button.
+- **Timeline & Anniversary Calendar:**
+  - unified feed of family life events (births, marriages, memorial dates) and a list of upcoming anniversaries for the next 30 days.
+- **Relationships & Database Audit:**
+  - relationship calculator between any two people;
+  - automatic database audit (detecting unlinked cards, potential duplicates, and date inconsistencies).
+- **World Map:**
+  - three modes: **offline vector map** (176 countries + dynamic cities), **historical "Pre-1914" map**, and **online OpenStreetMap**;
+  - markers for birth, residence, and burial locations, curved migration routes with a locomotive icon, and distance calculation;
+  - automatic coordinate lookup via Nominatim and manual pin placement by clicking on the map.
+- **Family Notebook (Text & Audio):**
+  - notes with tags, linked to specific people and displayed directly in the person's side card;
+  - microphone voice recording (`HTTPS` required in the web edition) and uploading existing audio files (`.mp3`, `.wav`, `.m4a`, `.ogg`, `.webm`);
+  - *(Windows desktop edition only)* optional offline speech-to-text transcription powered by **`whisper.cpp`** (`small` model).
+- **GEDCOM 5.5.1 (`.ged`) Import/Export:** supports UTF-8 and Windows-1251 encodings, with merge and full-replace modes.
+- **Interchangeable `.zip` Backup (v4 format):** full export/import of all database tables, profile photos, gallery items, and audio recordings between PC and web.
+
+---
+
+## Repository Structure
+
+```text
+├── web/                        # Web edition (PHP 8.0+ / MySQL)
+│   ├── index.html
+│   ├── api.php
+│   ├── api-client.js
+│   ├── world-vector-data.js
+│   ├── schema.sql
+│   ├── config.example.php
+│   ├── favicon.svg
+│   ├── uploads/.htaccess
+│   └── README_INSTALL.md       # Detailed hosting installation guide
+├── desktop/                    # Windows desktop edition (PHP Desktop + SQLite)
+│   ├── settings.json
+│   ├── favicon.ico
+│   ├── BUILD_WINDOWS_EXE.md    # Step-by-step guide for building .exe and setting up whisper.cpp
+│   ├── FamilyArchiveSetup.iss  # Ready-to-use Inno Setup installer script
+│   └── www/
+├── LICENSE                     # MIT License
+├── THIRD_PARTY_NOTICES.txt     # License notices for third-party components and geodata
+└── .gitignore
+```
+
+---
+
+## Quick Start
+
+### 1. Web Edition (`web/`)
+See [`web/README_INSTALL.md`](web/README_INSTALL.md) for the full guide.
+1. Create a MySQL database and import `web/schema.sql` via phpMyAdmin.
+2. Copy `web/config.example.php` to `web/config.php`, enter your MySQL credentials and `bcrypt` password hashes.
+3. Upload the contents of `web/` to your hosting and ensure the `uploads/` folder is writable (`755` or `775`).
+
+### 2. Windows Desktop Edition (`desktop/`)
+See [`desktop/BUILD_WINDOWS_EXE.md`](desktop/BUILD_WINDOWS_EXE.md) for the full guide.
+1. Download **PHP Desktop Chrome** (PHP 8.x) from [GitHub `cztomczak/phpdesktop`](https://github.com/cztomczak/phpdesktop) and extract it to `C:\FamilyArchiveBuild\`.
+2. Copy the files from `desktop/` (`settings.json`, `favicon.ico`, `www/`, `LICENSE`, `THIRD_PARTY_NOTICES.txt`) into `C:\FamilyArchiveBuild\`.
+3. Optionally, add offline speech recognition (`whisper.cpp` + `ggml-small.bin`) to `C:\FamilyArchiveBuild\whisper\`.
+4. To build the `FamilyArchiveSetup.exe` installer, open `desktop/FamilyArchiveSetup.iss` in **Inno Setup** and click **Compile**.
+
+---
+
+## Before Publishing on GitHub
+
+1. In [`LICENSE`](LICENSE), replace `<Ваше имя / GitHub Username>` with your name or username (keeping the line `Based on family-tree-template, Copyright (c) 2026 @norgonik`).
+2. Make sure `.gitignore` is present so private `config.php`, `uploads/`, `.db` databases, and large binaries are not committed to the public repository.
+3. Attach the compiled Windows installer `FamilyArchiveSetup.exe` under **GitHub Releases** (alongside `LICENSE` and `THIRD_PARTY_NOTICES.txt`).
+
+---
+
+## License & Third-Party Components
+
+This project is licensed under the **[MIT License](LICENSE)**.  
+Details on third-party components and data sources (OpenStreetMap / Nominatim ODbL 1.0, Natural Earth, PHP Desktop, CEF/Chromium, PHP, whisper.cpp) are listed in **[THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)**.
+
+
+-----
+
 # Семейный архив — Родословное древо (Веб + Windows Desktop)
 
 Интерактивный семейный архив для ведения родословного древа, фотогалереи, архивных документов, хронологии, карты переездов и голосовых воспоминаний.
